@@ -1,6 +1,21 @@
 /target/
 /dist/
-/jarvis-plugin-*.zip
-/SHA256SUMS.txt
 __pycache__/
-/parallel-test-*.zip
+/SHA256SUMS.txt
+
+# Build and distribution archives
+*.zip
+*.tar
+*.tar.*
+*.tgz
+*.tbz2
+*.txz
+*.7z
+*.rar
+
+# Local configuration and logs
+.env
+.env.*
+logs/
+*.log
+*.log.*
