@@ -1,0 +1,49 @@
+name: Private WoL build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-and-build:
+    if: github.event.repository.private == true && github.event.repository.archived == false && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+          targets: aarch64-unknown-linux-musl,armv7-unknown-linux-musleabihf
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.15.2
+      - name: Test SDK, voice commands, UDP and settings
+        run: |
+          cargo fmt --check
+          cargo test --locked
+          cargo build --locked
+          python3 tests/rpc.py target/debug/wake-pc
+          cp target/debug/wake-pc target/debug/wake-pc-test
+          python3 tests/rpc.py target/debug/wake-pc-test
+      - name: Set up cargo-zigbuild
+        run: cargo install cargo-zigbuild --locked --version 0.24.1
+      - name: Cross-compile both musl packages
+        run: |
+          export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=/source"
+          cargo zigbuild --locked --release --target aarch64-unknown-linux-musl
+          cargo zigbuild --locked --release --target armv7-unknown-linux-musleabihf
+          python3 tests/package.py
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wake-pc-installers
+          path: |
+            jarvis-plugin-arm64.zip
+            jarvis-plugin-armv7.zip
+            parallel-test-arm64.zip
+            parallel-test-armv7.zip
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
