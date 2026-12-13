@@ -1,0 +1,15 @@
+[package]
+name = "wake-pc"
+version = "2.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+jarvis-plugin-sdk = { git = "https://github.com/newfpv/YaJarvis", rev = "39354622904e103f2ba87820be292470f0109ea9", features = ["process"] }
+tokio = { version = "1", default-features = false, features = ["rt", "macros", "time"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+codegen-units = 1

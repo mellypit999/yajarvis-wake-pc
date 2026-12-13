@@ -1,0 +1,23 @@
+{
+  "id": "wake-pc",
+  "name": "Включить компьютер · WoL",
+  "version": "2.0.0",
+  "description": "Включение компьютеров в домашней сети голосом. Заменяет Lua wake-pc с тем же ID. Для совместной проверки ставьте только wake-pc-test.",
+  "kind": "rust",
+  "main": "wake-pc",
+  "arch": "arm64",
+  "api": 1,
+  "category": "system",
+  "icon": "bolt",
+  "provides": ["commands", "tools"],
+  "min_core": "0.10.39",
+  "reboot_on_update": false,
+  "settings": [
+    {"key":"armed","label":"Разрешить включение","type":"bool","default":false,"hint":"Включайте после проверки списка и отключения прежнего плагина."},
+    {"key":"pcs","label":"Компьютеры","type":"textarea","default":"","hint":"Одна строка на ПК, например рабочий = 02:00:00:00:00:01. Укажите адрес проводной сетевой карты."},
+    {"key":"default_pc","label":"Компьютер по умолчанию","type":"text","default":"","hint":"Введите имя из списка. Если ПК один, поле можно оставить пустым."},
+    {"key":"burst","label":"Количество пакетов","type":"number","default":4,"hint":"От 1 до 6. Адрес подсети и общий широковещательный адрес чередуются."},
+    {"key":"interval","label":"Интервал, с","type":"number","default":2,"hint":"Целое число от 1 до 10. Первый пакет уходит сразу."}
+  ],
+  "actions": [{"id":"check-settings","label":"Проверить настройки"}]
+}
