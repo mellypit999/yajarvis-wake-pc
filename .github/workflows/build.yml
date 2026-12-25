@@ -47,3 +47,32 @@ jobs:
             SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
+
+  android-build:
+    if: github.event.repository.private == true && github.event.repository.archived == false && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Cross-compile the Android package
+        run: |
+          ndk_bin=$(echo "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin)
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk_bin/aarch64-linux-android23-clang"
+          export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=/source"
+          cargo build --locked --release --target aarch64-linux-android
+          python3 tests/package.py android-arm64
+          sha256sum -c SHA256SUMS-android.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wake-pc-android-installers
+          path: |
+            jarvis-plugin-android-arm64.zip
+            parallel-test-android-arm64.zip
+            SHA256SUMS-android.txt
+          if-no-files-found: error
+          retention-days: 14
