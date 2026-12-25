@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import struct
+import sys
 import tomllib
 import zipfile
 
@@ -17,7 +18,10 @@ settings = {s["key"]: s["default"] for s in manifest["settings"]}
 assert settings == dict(armed=False, pcs="", default_pc="", burst=4, interval=2)
 root = Path(os.getenv("CARGO_TARGET_DIR", "target"))
 checksums = []
-for arch, target, bits, machine in [
+# Без аргумента — оба Linux-архива; `android-arm64` — отдельно, для Станций на Android.
+android = sys.argv[1:] == ["android-arm64"]
+assert android or not sys.argv[1:], "usage: package.py [android-arm64]"
+for arch, target, bits, machine in [("android-arm64", "aarch64-linux-android", 2, 183)] if android else [
     ("arm64", "aarch64-unknown-linux-musl", 2, 183),
     ("armv7", "armv7-unknown-linux-musleabihf", 1, 40),
 ]:
@@ -28,7 +32,8 @@ for arch, target, bits, machine in [
     size, count = struct.unpack_from("<HH", exe, 54 if bits == 2 else 42)
     assert count and size
     headers = [struct.unpack_from("<I", exe, offset + i*size)[0] for i in range(count)]
-    assert 1 in headers and 3 not in headers, "missing loadable segment or dynamic loader"
+    # Android-бинарник загружает системный линкер (PT_INTERP), Linux-сборки статические.
+    assert 1 in headers and (3 in headers) == android, "missing loadable segment or unexpected dynamic loader"
     for trial in [False, True]:
         metadata = dict(manifest, arch=arch)
         prefix = "jarvis-plugin"
@@ -56,4 +61,4 @@ for arch, target, bits, machine in [
         assert path.stat().st_size <= 24 * 1024**2
         checksums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n")
         print(f"{arch} ELF verified, {len(exe)} bytes. {path.name} {path.stat().st_size} bytes.")
-Path("SHA256SUMS.txt").write_bytes("".join(checksums).encode("ascii"))
+Path("SHA256SUMS-android.txt" if android else "SHA256SUMS.txt").write_bytes("".join(checksums).encode("ascii"))
